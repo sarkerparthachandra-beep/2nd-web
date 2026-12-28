@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Partha Chat — Private Encrypted Space</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-light: #1e293b;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --danger: #ef4444;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #26334d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; justify-content: center; align-items: center; }
+
+    /* Lock Screen */
+    #lock-screen {
+      width: 100%; max-width: 380px; background: var(--panel); padding: 32px 24px;
+      border-radius: 18px; border: 1px solid var(--border); text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .shield { font-size: 40px; margin-bottom: 12px; }
+    #lock-screen h1 { font-size: 22px; margin-bottom: 6px; }
+    #lock-screen p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .pin-input {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 16px; text-align: center;
+      letter-spacing: 3px; margin-bottom: 14px; outline: none;
+    }
+    .pin-input:focus { border-color: var(--accent); }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--accent);
+      color: #042f2e; font-weight: 700; font-size: 15px; cursor: pointer; transition: 0.2s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+
+    /* Main Chat App */
+    #app {
+      display: none; width: 100%; max-width: 540px; height: 100dvh; max-height: 820px;
+      background: var(--panel); border: 1px solid var(--border); flex-direction: column;
+    }
+    @media (min-width: 600px) { #app { height: 92dvh; border-radius: 18px; overflow: hidden; } }
+
+    header {
+      padding: 14px 18px; background: var(--panel-light); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 8px var(--accent); }
+    .brand h2 { font-size: 16px; }
+    .brand span { font-size: 11px; color: var(--accent); display: block; }
+
+    .actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    }
+    .icon-btn.danger { color: var(--danger); border-color: rgba(239,68,68,0.4); }
+    .icon-btn:hover { opacity: 0.85; }
+
+    /* Share Secret Key Bar */
+    .vault-bar {
+      background: #0f172a; padding: 8px 14px; font-size: 12px; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);
+    }
+    .vault-bar button {
+      background: transparent; border: 1px solid var(--accent); color: var(--accent);
+      padding: 3px 8px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    }
+
+    /* Messages Area */
+    #messages {
+      flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45;
+      position: relative; word-wrap: break-word; animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .msg.me {
+      align-self: flex-end; background: var(--accent); color: #022c22; border-bottom-right-radius: 4px; font-weight: 500;
+    }
+    .msg.peer {
+      align-self: flex-start; background: var(--panel-light); color: var(--text); border-bottom-left-radius: 4px;
+    }
+    .meta {
+      font-size: 10px; opacity: 0.7; margin-top: 4px; display: flex; justify-content: flex-end; gap: 6px;
+    }
+
+    /* Input Area */
+    .composer {
+      padding: 12px; background: var(--panel-light); border-top: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: center;
+    }
+    select {
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 6px; border-radius: 10px; font-size: 12px; outline: none;
+    }
+    #msg-input {
+      flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 11px 14px; border-radius: 10px; font-size: 14px; outline: none;
+    }
+    #msg-input:focus { border-color: var(--accent); }
+    #send-btn {
+      background: var(--accent); color: #022c22; border: none; padding: 11px 16px;
+      border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Modal for Encrypted Transfer */
+    #modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      justify-content: center; align-items: center; padding: 16px;
+    }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; width: 100%; max-width: 420px;
+    }
+    .modal-box h3 { font-size: 16px; margin-bottom: 8px; }
+    .modal-box p { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    textarea {
+      width: 100%; height: 90px; background: var(--bg); color: var(--accent); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-size: 12px; margin-bottom: 12px; resize: none;
+    }
+    .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+  <!-- PIN / Passphrase Unlock Screen -->
+  <div id="lock-screen">
+    <div class="shield">🛡️</div>
+    <h1>Partha Chat</h1>
+    <p>Enter a secret room passphrase. Everything stays encrypted locally on your device.</p>
+    <input type="password" id="passphrase" class="pin-input" placeholder="Secret Passphrase..." />
+    <button class="btn" onclick="unlockChat()">Unlock Vault</button>
+  </div>
+
+  <!-- Main Chat Screen -->
+  <div id="app">
+    <header>
+      <div class="brand">
+        <div class="dot"></div>
+        <div>
+          <h2>Partha Chat</h2>
+          <span>AES-256-GCM Encrypted</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" onclick="openModal('import')" title="Paste encrypted message from friend">📥 Decrypt</button>
+        <button class="icon-btn" onclick="lockApp()" title="Lock screen">🔒</button>
+        <button class="icon-btn danger" onclick="panicWipe()" title="Erase all chats immediately">🔥 Wipe</button>
+      </div>
+    </header>
+
+    <div class="vault-bar">
+      <span>Zero-server mode • Local encrypted vault</span>
+      <button onclick="openModal('export')">📤 Copy Last Encrypted</button>
+    </div>
+
+    <div id="messages"></div>
+
+    <form class="composer" onsubmit="sendMessage(event)">
+      <select id="ttl" title="Self-destruct timer">
+        <option value="0">♾️ Keep</option>
+        <option value="10">⏱️ 10s</option>
+        <option value="30">⏱️ 30s</option>
+        <option value="60">⏱️ 1m</option>
+      </select>
+      <input type="text" id="msg-input" placeholder="Write a private message..." autocomplete="off" required />
+      <button type="submit" id="send-btn">Send</button>
+    </form>
+  </div>
+
+  <!-- Encrypted Copy/Paste Modal -->
+  <div id="modal">
+    <div class="modal-box">
+      <h3 id="modal-title">Encrypted Payload</h3>
+      <p id="modal-desc"></p>
+      <textarea id="modal-text" placeholder="Paste encrypted code here..."></textarea>
+      <div class="modal-btns">
+        <button class="icon-btn" onclick="closeModal()">Close</button>
+        <button class="icon-btn" id="modal-action" style="background:var(--accent);color:#022c22;font-weight:700;">Action</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let cryptoKey = null;
+    let chatHistory = [];
+    let lastCipherText = "";
+    const STORAGE_KEY = "partha_private_vault_v1";
+
+    // Derive AES-GCM key from user's passphrase
+    async function deriveKey(passphrase) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw", enc.encode(passphrase), { name: "PBKDF2" }, false, ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: enc.encode("partha-salt-2026"), iterations: 100000, hash: "SHA-256" },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptText(text) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(text);
+      const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, cryptoKey, encoded);
+      const combined = new Uint8Array(iv.length + cipher.byteLength);
+      combined.set(iv);
+      combined.set(new Uint8Array(cipher), iv.length);
+      return btoa(String.fromCharCode(...combined));
+    }
+
+    async function decryptText(base64) {
+      const raw = Uint8Array.from(atob(base64.trim()), c => c.charCodeAt(0));
+      const iv = raw.slice(0, 12);
+      const data = raw.slice(12);
+      const decrypted = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, cryptoKey, data);
+      return new TextDecoder().decode(decrypted);
+    }
+
+    async function unlockChat() {
+      const pass = document.getElementById("passphrase").value;
+      if (!pass) return;
+      cryptoKey = await deriveKey(pass);
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const json = await decryptText(saved);
+          chatHistory = JSON.parse(json);
+        } catch (e) {
